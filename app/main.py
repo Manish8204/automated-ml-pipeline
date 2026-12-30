@@ -1,78 +1,31 @@
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-import joblib
-import pandas as pd
-import numpy as np
 from pathlib import Path
+import joblib
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field, ConfigDict
 
-app = FastAPI(
-    title="ML Pipeline API",
-    description="Automated ML Pipeline for Iris Classification",
-    version="1.0.0"
-)
-
-# Load model
-try:
-    model_path = Path('models/random_forest.pkl')
-    if model_path.exists():
-        model = joblib.load(model_path)
-    else:
-        model = None
-except Exception as e:
-    model = None
-    print(f"Error loading model: {e}")
+app = FastAPI(title="Iris classifier")
+path = Path(__file__).resolve().parents[1] / "models" / "best.joblib"
+# Only load the file generated locally with train.py.
+bundle = joblib.load(path) if path.is_file() else None
 
 class PredictionRequest(BaseModel):
-    """Input features for prediction"""
-    sepal_length: float
-    sepal_width: float
-    petal_length: float
-    petal_width: float
-
-class PredictionResponse(BaseModel):
-    """Prediction output"""
-    prediction: int
-    confidence: float
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    sepal_length: float = Field(gt=0)
+    sepal_width: float = Field(gt=0)
+    petal_length: float = Field(gt=0)
+    petal_width: float = Field(gt=0)
 
 @app.get("/")
-def read_root():
-    return {
-        "message": "Welcome to ML Pipeline API",
-        "docs": "/docs",
-        "status": "Model loaded" if model is not None else "Model not found"
-    }
-
-@app.post("/predict", response_model=PredictionResponse)
-def predict(request: PredictionRequest):
-    """Make predictions using the trained model"""
-    
-    if model is None:
-        raise HTTPException(status_code=503, detail="Model not available")
-    
-    try:
-        # Prepare input
-        features = np.array([[
-            request.sepal_length,
-            request.sepal_width,
-            request.petal_length,
-            request.petal_width
-        ]])
-        
-        # Make prediction
-        prediction = model.predict(features)[0]
-        
-        # Get confidence (probability)
-        probabilities = model.predict_proba(features)[0]
-        confidence = float(np.max(probabilities))
-        
-        return PredictionResponse(
-            prediction=int(prediction),
-            confidence=confidence
-        )
-    
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Prediction error: {str(e)}")
-
 @app.get("/health")
-def health_check():
-    return {"status": "healthy", "model": "loaded" if model else "not_loaded"}
+def health():
+    return {"ready": bool(bundle), "model": bundle["name"] if bundle else None, "docs": "/docs"}
+
+@app.post("/predict")
+def predict(r: PredictionRequest):
+    if not bundle:
+        raise HTTPException(503, "Run python train.py and restart the server.")
+    model = bundle["model"]
+    x = [[r.sepal_length, r.sepal_width, r.petal_length, r.petal_width]]
+    pred = int(model.predict(x)[0])
+    idx = list(model.classes_).index(pred)
+    return {"prediction":pred, "confidence":float(model.predict_proba(x)[0,idx])}
