@@ -1,5 +1,9 @@
 # Iris classification API
 
+[Open the interactive demo](https://manish8204-projects.radiantbrink128.chatgpt.site/#iris)
+
+Change flower measurements and run the exported SVM in your browser. Recreate its parameters with `python export_svm.py` after training.
+
 Use Python 3.12 in a fresh virtual environment. Run from this directory.
 
 ```sh
