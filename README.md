@@ -1,56 +1,12 @@
-# Automated ML Pipeline
+# Iris classification API
 
-A complete end-to-end machine learning pipeline with data preprocessing, model training, and API deployment using FastAPI.
+Use Python 3.12 in a fresh virtual environment. Run from this directory.
 
-## Features
-- Automated data preprocessing and feature engineering
-- Multiple ML models for comparison
-- REST API for real-time predictions
-- Easy model retraining and versioning
-
-## Getting Started
-
-### Prerequisites
-- Python 3.8+
-- pip
-
-### Installation
-
-```bash
-git clone https://github.com/Manish8204/automated-ml-pipeline.git
-cd automated-ml-pipeline
-pip install -r requirements.txt
-```
-
-### Quick Start
-
-1. Download dataset:
-```bash
-python scripts/download_data.py
-```
-
-2. Train model:
-```bash
+```sh
+python -m pip install -r requirements.txt
 python train.py
+python smoke.py
+python -m uvicorn app.main:app --port 8000
 ```
 
-3. Run API server:
-```bash
-uvicorn app.main:app --reload
-```
-
-Visit `http://localhost:8000/docs` for API documentation.
-
-## Project Structure
-
-```
-automated-ml-pipeline/
-├── data/
-├── models/
-├── app/
-├── scripts/
-└── notebooks/
-```
-
-## License
-MIT
+Open http://127.0.0.1:8000/docs and send raw positive measurements in centimetres. The trainer uses the Iris dataset bundled with scikit-learn. It fits each scaler on the training split, selects a model on the validation split and refits on all data before saving the pipeline. Validation scores are for selection only. Do not load joblib files from other sources. The legacy scripts are optional data exploration utilities.
